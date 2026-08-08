@@ -1,0 +1,578 @@
+{
+  "name": "AI Invoice Processing Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "993c6f61-8b24-47cb-8e98-be75159a4dc3",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "id": "e8d69f3c-88ac-46fb-a348-92e87cd4e65b",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        112
+      ],
+      "webhookId": "993c6f61-8b24-47cb-8e98-be75159a4dc3"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data0",
+        "options": {}
+      },
+      "id": "4ae9bdf2-cdc6-4524-b78f-45c26fbaefbb",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extract the invoice information from the following text.\n\nInvoice:\n\n{{ $json.text }}\n\nReturn ONLY valid JSON.",
+        "options": {
+          "systemMessage": "=You are an expert Invoice Processing AI.\n\nAnalyze the invoice text carefully.\n\nExtract only the information that appears in the invoice.\n\nDo not guess or invent values.\n\nIf a value is missing, return an empty string.\n\nReturn ONLY valid JSON.\n\nSchema:\n\n{\n  \"invoice_number\": \"\",\n  \"vendor_name\": \"\",\n  \"invoice_date\": \"\",\n  \"due_date\": \"\",\n  \"currency\": \"\",\n  \"subtotal\": 0,\n  \"tax_amount\": 0,\n  \"total_amount\": 0,\n  \"payment_terms\": \"\",\n  \"invoice_status\": \"\"\n}"
+        }
+      },
+      "id": "002af7ca-5c1d-4a31-84b7-1000a52d5dd0",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-flash-latest",
+        "options": {}
+      },
+      "id": "ce5d281e-a690-4e9b-a553-a64cd98a5d6b",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        336
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "10f2OWRoVilWKjN8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json.output;\n\n// Remove ```json and ``` if present\nconst cleaned = response\n  .replace(/```json/g, \"\")\n  .replace(/```/g, \"\")\n  .trim();\n\nconst invoice = JSON.parse(cleaned);\n\nreturn [\n  {\n    json: invoice\n  }\n];"
+      },
+      "id": "39e22dfe-39ff-4322-b85c-986182d45ea5",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1OcvwdMSyHfaQ0D9pkaAuxvg5LhI2Rkuopsy-QfkMK24",
+          "mode": "list",
+          "cachedResultName": "Invoice Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OcvwdMSyHfaQ0D9pkaAuxvg5LhI2Rkuopsy-QfkMK24/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OcvwdMSyHfaQ0D9pkaAuxvg5LhI2Rkuopsy-QfkMK24/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Invoice Number",
+              "lookupValue": "={{$json.invoice_number}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b41bd701-bd12-4359-9203-208f16ab50aa",
+      "name": "Check Existing Invoice",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oWDbCe9dsNQ7quco",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c9c42544-0dc2-4a53-b1f4-67a959afeac5",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "212c103c-cf3f-45d2-99b8-a7cae63025c5",
+      "name": "Duplicate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1248,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n({\n  status: \"duplicate\",\n  message: \"Invoice already exists\",\n  invoice_number: $json[\"Invoice Number\"]\n})\n}}",
+        "options": {}
+      },
+      "id": "8df5b9b9-2875-4324-824e-fff587c83eb7",
+      "name": "Duplicate Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1472,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "name": "={{$json['Invoice Number']}}.pdf",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1bqEVkzhVJnYAmXaNviHhogIu2VYf1sGz",
+          "mode": "list",
+          "cachedResultName": "Invoices",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1bqEVkzhVJnYAmXaNviHhogIu2VYf1sGz"
+        },
+        "options": {}
+      },
+      "id": "552a9bbb-1a3d-45e1-b38d-11ac76c9e7c1",
+      "name": "Upload Invoice PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1472,
+        208
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "a49ecMVs5lra4H9B",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1OcvwdMSyHfaQ0D9pkaAuxvg5LhI2Rkuopsy-QfkMK24",
+          "mode": "list",
+          "cachedResultName": "Invoice Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OcvwdMSyHfaQ0D9pkaAuxvg5LhI2Rkuopsy-QfkMK24/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1OcvwdMSyHfaQ0D9pkaAuxvg5LhI2Rkuopsy-QfkMK24/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Invoice Number": "={{ $json.invoice_number }}",
+            "Vendor Name": "={{ $json.vendor_name }}",
+            "Invoice Date": "={{ $json.invoice_date }}",
+            "Due Date": "={{ $json.due_date }}",
+            "Currency": "={{ $json.currency }}",
+            "Subtotal": "={{ $json.subtotal }}",
+            "Tax Amount": "={{ $json.tax_amount }}",
+            "Total Amount": "={{ $json.total_amount }}",
+            "Payment Terms": "={{ $json.payment_terms }}",
+            "Invoice Status": "={{ $json.invoice_status }}",
+            "Processed Date": "={{$now}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Invoice Number",
+              "displayName": "Invoice Number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Vendor Name",
+              "displayName": "Vendor Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice Date",
+              "displayName": "Invoice Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Due Date",
+              "displayName": "Due Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Subtotal",
+              "displayName": "Subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tax Amount",
+              "displayName": "Tax Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total Amount",
+              "displayName": "Total Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Payment Terms",
+              "displayName": "Payment Terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Invoice Status",
+              "displayName": "Invoice Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Processed Date",
+              "displayName": "Processed Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "34e21e2a-3d5e-4b3a-adc1-58449e0dcced",
+      "name": "Google Sheets Append Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oWDbCe9dsNQ7quco",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "gunupuruchandu30@gmail.com",
+        "subject": "=New Invoice Processed - {{ $('Check Existing Invoice').item.json['Invoice Number'] }} || {{ $('Check Existing Invoice').item.json['Invoice Number'] }}",
+        "message": "=<h2>📄 New Invoice Processed</h2>\n\n<p>A new invoice has been successfully processed.</p>\n\n<hr>\n\n<p><strong>Invoice Number:</strong> {{$node[\"Code in JavaScript\"].json.invoice_number}}</p>\n\n<p><strong>Vendor:</strong> {{$node[\"Code in JavaScript\"].json.vendor_name}}</p>\n\n<p><strong>Invoice Date:</strong> {{$node[\"Code in JavaScript\"].json.invoice_date}}</p>\n\n<p><strong>Due Date:</strong> {{$node[\"Code in JavaScript\"].json.due_date}}</p>\n\n<p><strong>Currency:</strong> {{$node[\"Code in JavaScript\"].json.currency}}</p>\n\n<p><strong>Subtotal:</strong> {{$node[\"Code in JavaScript\"].json.subtotal}}</p>\n\n<p><strong>Tax:</strong> {{$node[\"Code in JavaScript\"].json.tax_amount}}</p>\n\n<p><strong>Total Amount:</strong> {{$node[\"Code in JavaScript\"].json.total_amount}}</p>\n\n<p><strong>Payment Terms:</strong> {{$node[\"Code in JavaScript\"].json.payment_terms}}</p>\n\n<p><strong>Status:</strong> {{$node[\"Code in JavaScript\"].json.invoice_status}}</p>\n\n<hr>\n\n<p>🤖 Processed automatically by AI Invoice Processing Agent.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0b7d209f-552b-480d-ba2e-96012fa04460",
+      "name": "Send Invoice Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        208
+      ],
+      "webhookId": "1055541e-f49e-481c-9674-179e733348e6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "QZUk78ENDbg1gBpz",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "ykx3Z57ekqpMhYcy",
+          "mode": "list",
+          "cachedResultName": "My Sub-Workflow 1",
+          "cachedResultUrl": "/workflow/ykx3Z57ekqpMhYcy"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2144,
+        208
+      ],
+      "id": "77739ffe-dc75-49a7-9685-e71d79980900",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2368,
+        208
+      ],
+      "id": "01324730-c314-44dd-8b53-9943aa7ae32f",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Invoice": {
+      "main": [
+        [
+          {
+            "node": "Duplicate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate?": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload Invoice PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Invoice PDF": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets Append Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Append Row": {
+      "main": [
+        [
+          {
+            "node": "Send Invoice Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Invoice Summary": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "7cb5ce0a-4ed0-4407-b8a4-82a183bc8890",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1c93a4bce2c224d7768f6d8569f8e531406ccc444ced344a73230a3ab92ac2b5"
+  },
+  "nodeGroups": [],
+  "id": "Nkzi30moqQmwENUw",
+  "tags": []
+}
